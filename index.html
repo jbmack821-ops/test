@@ -1,0 +1,1107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Fart Assassin: Classroom Clash</title>
+  <meta name="theme-color" content="#7b4dff" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Fart Assassin" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
+  <style>
+    :root {
+      --bg: #f4f1df;
+      --ink: #252525;
+      --card: #fff8d9;
+      --accent: #7b4dff;
+      --danger: #d84a39;
+      --stink: #6cbf43;
+      --suspicion: #ffb13b;
+      --line: #252525;
+      --mint: #d9ffc9;
+      --lav: #f7e6ff;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: radial-gradient(circle at top, #fff7bf 0%, var(--bg) 45%, #e3d6a4 100%);
+      color: var(--ink);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      touch-action: none;
+    }
+    .app-shell { width: min(1120px, 100%); margin: 0 auto; padding: 12px; }
+    .top-bar {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 12px; margin-bottom: 10px;
+    }
+    h1 { margin: 0; font-size: clamp(1.8rem, 4vw, 3rem); line-height: 1; letter-spacing: -0.04em; }
+    p { margin: 3px 0 0; font-weight: 700; }
+    .top-actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .small-button, .big-button {
+      border: 3px solid var(--line); border-radius: 14px; background: white;
+      padding: 10px 14px; font-weight: 900; cursor: pointer; box-shadow: 3px 3px 0 var(--line);
+    }
+    .big-button { font-size: 1.05rem; padding: 14px 18px; }
+    .small-button:active, .fart-button:active, .big-button:active {
+      transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--line);
+    }
+    .meters {
+      display: grid; grid-template-columns: 1fr 1.35fr 1fr; gap: 10px; margin-bottom: 10px;
+    }
+    .meter-card {
+      border: 3px solid var(--line); background: var(--card); border-radius: 18px;
+      padding: 10px; box-shadow: 3px 3px 0 var(--line);
+    }
+    .meter-card span { display: block; font-weight: 950; margin-bottom: 6px; }
+    .meter-card small { display: block; margin-top: 5px; font-weight: 700; }
+    .meter {
+      height: 22px; border: 3px solid var(--line); border-radius: 999px; overflow: hidden; background: white;
+    }
+    .meter-fill { width: 0%; height: 100%; transition: width 260ms ease; }
+    .stink { background: var(--stink); }
+    .suspicion { background: var(--suspicion); }
+    #gameCanvas {
+      display: block; width: 100%; height: auto; background: #fffae8;
+      border: 4px solid var(--line); border-radius: 24px; box-shadow: 6px 6px 0 var(--line);
+    }
+    .controls { display: grid; grid-template-columns: 2fr 1fr; gap: 12px; margin-top: 12px; }
+    .fart-buttons { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+    .fart-button {
+      text-align: left; border: 3px solid var(--line); border-radius: 16px; background: white;
+      padding: 10px; cursor: pointer; box-shadow: 3px 3px 0 var(--line);
+    }
+    .fart-button.active { background: var(--mint); }
+    .fart-button strong { display: block; font-size: 0.93rem; }
+    .fart-button span { display: block; font-size: 0.78rem; font-weight: 700; margin-top: 3px; }
+    .instructions {
+      border: 3px solid var(--line); border-radius: 18px; background: var(--lav);
+      padding: 12px; box-shadow: 3px 3px 0 var(--line);
+    }
+    .instructions strong, .instructions span { display: block; }
+    .instructions strong { font-size: 1.1rem; margin-bottom: 5px; }
+    .instructions span { font-weight: 700; }
+    .message-box, .start-screen {
+      position: fixed; inset: 0; display: grid; place-items: center; padding: 24px;
+      background: rgba(0,0,0,0.55); z-index: 10;
+    }
+    .hidden { display: none !important; }
+    .message-card, .start-card {
+      width: min(620px, 100%); border: 5px solid var(--line); border-radius: 24px;
+      background: white; padding: 24px; text-align: center; box-shadow: 8px 8px 0 var(--line);
+    }
+    .message-card h2, .start-card h2 { margin: 0 0 10px; font-size: 2rem; }
+    .message-card p, .start-card p { margin: 0 0 16px; }
+    .start-card ul { text-align: left; display: inline-block; margin: 0 0 18px; padding-left: 20px; font-weight: 700; }
+    .start-actions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+    .micro { font-size: 0.85rem; opacity: 0.85; }
+    .menu-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 12px 0; }
+    .menu-card { border: 3px solid var(--line); border-radius: 18px; background: #fff8d9; padding: 12px; text-align: left; cursor: pointer; box-shadow: 3px 3px 0 var(--line); }
+    .menu-card.selected { background: #d9ffc9; outline: 4px solid #7b4dff; }
+    .menu-card strong { display: block; font-size: 1rem; margin-bottom: 4px; }
+    .menu-card span { display: block; font-size: .84rem; font-weight: 700; line-height: 1.25; }
+    .start-card { max-height: 92vh; overflow: auto; }
+    .menu-section-title { margin: 14px 0 4px; font-size: 1.05rem; }
+    .version-pill { display: inline-block; margin: 6px 0 10px; padding: 5px 10px; border: 2px solid var(--line); border-radius: 999px; background: #d8f5ff; font-weight: 950; font-size: .82rem; }
+    .loading-card { width: min(520px, 100%); border: 5px solid var(--line); border-radius: 24px; background: white; padding: 26px; text-align: center; box-shadow: 8px 8px 0 var(--line); }
+    .loading-card h2 { margin: 0 0 8px; font-size: 2rem; }
+    .loading-bar { height: 24px; border: 3px solid var(--line); border-radius: 999px; overflow: hidden; background: #fff8d9; margin: 18px 0 10px; }
+    .loading-fill { height: 100%; width: 0%; background: #6cbf43; animation: stinkLoad 1.05s ease-out forwards; }
+    @keyframes stinkLoad { from { width: 0%; } to { width: 100%; } }
+
+    @media (max-width: 760px) {
+      .meters, .controls, .fart-buttons { grid-template-columns: 1fr; }
+      .fart-buttons { grid-template-columns: repeat(2, 1fr); }
+      .fart-button strong { font-size: 0.85rem; }
+      .top-bar { align-items: flex-start; }
+      .top-actions { flex-direction: column; align-items: stretch; }
+      .menu-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div id="loadingScreen" class="start-screen">
+    <div class="loading-card">
+      <h2>Loading Fart Assassin</h2>
+      <p><strong>Warming up stink clouds...</strong></p>
+      <div class="loading-bar"><div class="loading-fill"></div></div>
+      <p class="micro">v4 menu + stage select package</p>
+    </div>
+  </div>
+
+  <div id="startScreen" class="start-screen hidden">
+    <div class="start-card">
+      <h2>Fart Assassin</h2>
+      <p><strong>Classroom Clash App Prototype</strong></p>
+      <div class="version-pill">VERSION 4 · LOADING SCREEN · CHARACTERS · STAGES</div>
+      <p class="micro">Pick your fart fighter, choose a stage, then try to stink out your opponent without getting busted.</p>
+
+      <h3 class="menu-section-title">Choose your character</h3>
+      <div id="characterCards" class="menu-grid"></div>
+
+      <h3 class="menu-section-title">Choose your stage</h3>
+      <div id="levelCards" class="menu-grid"></div>
+
+      <div class="start-actions">
+        <button id="startBtn" class="big-button">Start Duel</button>
+        <button id="preSoundBtn" class="big-button">Sound: On</button>
+      </div>
+      <p class="micro">On iPhone, tap <strong>Start Duel</strong> once to unlock sound. Use Safari → Share → Add to Home Screen.</p>
+    </div>
+  </div>
+
+  <main class="app-shell">
+    <header class="top-bar">
+      <div>
+        <h1>Fart Assassin</h1>
+        <p id="levelSubtitle">Classroom Clash</p>
+      </div>
+      <div class="top-actions">
+        <button id="soundBtn" class="small-button">Sound: On</button>
+        <button id="restartBtn" class="small-button">Restart</button>
+      </div>
+    </header>
+
+    <section class="meters">
+      <div class="meter-card">
+        <span>You</span>
+        <div class="meter"><div id="playerStink" class="meter-fill stink"></div></div>
+        <small>Stink damage</small>
+      </div>
+      <div class="meter-card">
+        <span>Teacher Suspicion</span>
+        <div class="meter"><div id="teacherSuspicion" class="meter-fill suspicion"></div></div>
+        <small id="teacherStatus">Teacher is facing the board</small>
+      </div>
+      <div class="meter-card">
+        <span id="enemyMeterLabel">Rival</span>
+        <div class="meter"><div id="enemyStink" class="meter-fill stink"></div></div>
+        <small>Stink damage</small>
+      </div>
+    </section>
+
+    <canvas id="gameCanvas" width="960" height="540" aria-label="Fart Assassin game canvas"></canvas>
+
+    <section class="controls">
+      <div class="fart-buttons" id="fartButtons">
+        <button data-fart="silent" class="fart-button active">
+          <strong>Silent But Deadly</strong>
+          <span>Low suspicion · Airy sneak attack</span>
+        </button>
+        <button data-fart="ripper" class="fart-button">
+          <strong>Gut Ripper</strong>
+          <span>Heavy damage · Loud blast</span>
+        </button>
+        <button data-fart="crop" class="fart-button">
+          <strong>Crop Duster</strong>
+          <span>Lingering puffs · Drift stink</span>
+        </button>
+        <button data-fart="blamer" class="fart-button">
+          <strong>The Blamer</strong>
+          <span>Weak hit · Frames rival</span>
+        </button>
+      </div>
+      <div class="instructions">
+        <strong id="turnText">Your turn</strong>
+        <span>Pull back from your student, aim the fart arc, then release. Do not let teacher suspicion hit 100%.</span>
+      </div>
+    </section>
+
+    <div id="messageBox" class="message-box hidden"></div>
+  </main>
+
+  <script>
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+
+    const ui = {
+      playerStink: document.getElementById('playerStink'),
+      enemyStink: document.getElementById('enemyStink'),
+      teacherSuspicion: document.getElementById('teacherSuspicion'),
+      teacherStatus: document.getElementById('teacherStatus'),
+      turnText: document.getElementById('turnText'),
+      messageBox: document.getElementById('messageBox'),
+      soundBtn: document.getElementById('soundBtn'),
+      restartBtn: document.getElementById('restartBtn'),
+      fartButtons: document.getElementById('fartButtons'),
+      loadingScreen: document.getElementById('loadingScreen'),
+      startScreen: document.getElementById('startScreen'),
+      startBtn: document.getElementById('startBtn'),
+      preSoundBtn: document.getElementById('preSoundBtn'),
+      characterCards: document.getElementById('characterCards'),
+      levelCards: document.getElementById('levelCards'),
+      enemyMeterLabel: document.getElementById('enemyMeterLabel'),
+      levelSubtitle: document.getElementById('levelSubtitle')
+    };
+
+    const fartTypes = {
+      silent: { name: 'Silent But Deadly', damage: 20, suspicion: 8, cloudSize: 28, speed: 1.0, lingering: 0, sound: 'pffft', colorAlpha: 0.28, blamesOpponent: false },
+      ripper: { name: 'Gut Ripper', damage: 37, suspicion: 28, cloudSize: 44, speed: 1.08, lingering: 0, sound: 'BRAAAP!', colorAlpha: 0.58, blamesOpponent: false },
+      crop: { name: 'Crop Duster', damage: 13, suspicion: 16, cloudSize: 35, speed: 0.82, lingering: 20, sound: 'foosh foosh', colorAlpha: 0.43, blamesOpponent: false },
+      blamer: { name: 'The Blamer', damage: 12, suspicion: 11, cloudSize: 30, speed: 0.95, lingering: 0, sound: 'squeak', colorAlpha: 0.38, blamesOpponent: true }
+    };
+
+    const soundPaths = {
+      silent: 'audio/silent.wav',
+      ripper: 'audio/ripper.wav',
+      crop: 'audio/crop.wav',
+      blamer: 'audio/blamer.wav',
+      kidReact: 'audio/kid_react.wav',
+      teacherSniff: 'audio/teacher_sniff.wav',
+      startBoop: 'audio/start_boop.wav'
+    };
+
+
+    const characters = {
+      beans: { name: 'Beans Billy', tagline: 'Balanced all-around gas fighter.', damageMultiplier: 1.0, suspicionMultiplier: 1.0, starter: 'silent' },
+      silentSam: { name: 'Silent Sam', tagline: 'Sneakier attacks, less suspicion.', damageMultiplier: 0.92, suspicionMultiplier: 0.72, starter: 'silent' },
+      ripperRicky: { name: 'Ripper Ricky', tagline: 'Big damage, but the teacher notices.', damageMultiplier: 1.18, suspicionMultiplier: 1.22, starter: 'ripper' }
+    };
+
+    const levels = {
+      classroom: {
+        name: 'Classroom Duel', enemyName: 'Rival', teacherName: 'Teacher', subtitle: 'Classic classroom duel',
+        board1: 'Today: Silent Reading', board2: 'No funny business. Absolutely no tooting.',
+        enemyMax: 100, playerMax: 100, wind: 0.018, teacherMin: 2200, teacherMax: 1300,
+        suspicionMultiplier: 1.0, enemySkill: 1.0, background: 'classroom'
+      },
+      library: {
+        name: 'Library Silent War', enemyName: 'Quiet Kid', teacherName: 'Librarian', subtitle: 'Lower noise tolerance',
+        board1: 'Library Rule: Silence', board2: 'Whispers only. Toots are evidence.',
+        enemyMax: 100, playerMax: 100, wind: 0.010, teacherMin: 1800, teacherMax: 900,
+        suspicionMultiplier: 1.18, enemySkill: 1.05, background: 'library'
+      },
+      detention: {
+        name: 'Detention: Principal Boss', enemyName: 'Principal Payne', teacherName: 'Principal', subtitle: 'Boss fight in detention',
+        board1: 'DETENTION', board2: 'One toot and you are finished.',
+        enemyMax: 130, playerMax: 100, wind: 0.014, teacherMin: 1450, teacherMax: 700,
+        suspicionMultiplier: 1.35, enemySkill: 1.25, background: 'detention', boss: true
+      }
+    };
+
+    let selectedCharacter = 'beans';
+    let selectedLevel = 'classroom';
+
+    const soundBank = {};
+    let soundEnabled = true;
+    let gameStarted = false;
+
+    function preloadSounds() {
+      Object.entries(soundPaths).forEach(([key, src]) => {
+        const audio = new Audio(src);
+        audio.preload = 'auto';
+        soundBank[key] = audio;
+      });
+    }
+    preloadSounds();
+
+    function playSound(key, volume = 1) {
+      if (!soundEnabled || !soundBank[key]) return;
+      try {
+        const snd = soundBank[key].cloneNode();
+        snd.volume = volume;
+        snd.play().catch(() => {});
+      } catch (err) {}
+    }
+
+    function updateSoundButtons() {
+      const label = soundEnabled ? 'Sound: On' : 'Sound: Off';
+      ui.soundBtn.textContent = label;
+      ui.preSoundBtn.textContent = label;
+    }
+
+    function toggleSound() {
+      soundEnabled = !soundEnabled;
+      updateSoundButtons();
+      if (soundEnabled) playSound('startBoop', 0.35);
+    }
+
+    const baseState = () => {
+      const level = levels[selectedLevel];
+      const character = characters[selectedCharacter];
+      const wind = Math.random() > 0.5 ? level.wind : -level.wind;
+      return {
+        player: { x: 122, y: 402, stink: 0, suspicion: 0, name: character.name, direction: 1, kick: 0 },
+        enemy: { x: 838, y: 402, stink: 0, suspicion: 0, name: level.enemyName, direction: -1, kick: 0 },
+        teacher: { x: 480, y: 132, mode: 'board', timer: 0, lookingAt: 'none', pose: 0, targetPose: 0, turnFlash: 0, name: level.teacherName },
+        turn: 'player',
+        selectedFart: character.starter,
+        aiming: false,
+        aimStart: null,
+        aimCurrent: null,
+        projectile: null,
+        clouds: [],
+        popTexts: [],
+        wind,
+        levelKey: selectedLevel,
+        characterKey: selectedCharacter,
+        enemyMax: level.enemyMax,
+        playerMax: level.playerMax,
+        gameOver: false,
+        log: `${level.name}: pull back to launch a fart cloud.`
+      };
+    };
+
+    let state = baseState();
+    let lastTime = performance.now();
+
+    function clamp(value, min, max) { return Math.max(min, Math.min(max, value)); }
+    function dist(a, b) { const dx = a.x - b.x; const dy = a.y - b.y; return Math.sqrt(dx * dx + dy * dy); }
+
+    function teacherIsWatching(actorKey) { return state.teacher.lookingAt === actorKey; }
+
+    function teacherLabel() {
+      if (state.teacher.mode === 'board') return 'Teacher is facing the board';
+      if (state.teacher.mode === 'player') return 'Teacher whipped around and is watching YOU';
+      if (state.teacher.mode === 'enemy') return 'Teacher is watching your rival';
+      return 'Teacher is sniffing around suspiciously';
+    }
+
+    function changeTeacherMode() {
+      const t = state.teacher;
+      const roll = Math.random();
+      if (roll < 0.32) {
+        t.mode = 'board';
+        t.lookingAt = 'none';
+        t.targetPose = 0;
+      } else if (roll < 0.58) {
+        t.mode = 'player';
+        t.lookingAt = 'player';
+        t.targetPose = -1;
+      } else if (roll < 0.84) {
+        t.mode = 'enemy';
+        t.lookingAt = 'enemy';
+        t.targetPose = 1;
+      } else {
+        t.mode = 'sniffing';
+        t.lookingAt = Math.random() > 0.5 ? 'player' : 'enemy';
+        t.targetPose = t.lookingAt === 'player' ? -0.75 : 0.75;
+        playSound('teacherSniff', 0.55);
+      }
+      t.timer = 0;
+      t.turnFlash = 20;
+      addPop('TURN!', t.x, t.y - 52, 38);
+      state.log = t.mode === 'sniffing' ? 'Teacher sniffs the air...' : 'Teacher turns suddenly!';
+      updateUI();
+    }
+
+    function updateUI() {
+      ui.playerStink.style.width = `${Math.min(100, state.player.stink / (state.playerMax || 100) * 100)}%`;
+      ui.enemyStink.style.width = `${Math.min(100, state.enemy.stink / (state.enemyMax || 100) * 100)}%`;
+      ui.enemyMeterLabel.textContent = state.enemy.name;
+      ui.levelSubtitle.textContent = `${levels[state.levelKey]?.subtitle || 'Classroom Clash'} · ${state.player.name}`;
+      const activeSuspicion = Math.max(state.player.suspicion, state.enemy.suspicion);
+      ui.teacherSuspicion.style.width = `${activeSuspicion}%`;
+      ui.teacherStatus.textContent = teacherLabel();
+      ui.turnText.textContent = state.gameOver ? 'Game over' : (state.turn === 'player' ? 'Your turn' : 'Rival is thinking...');
+    }
+
+    function showMessage(title, body) {
+      state.gameOver = true;
+      ui.messageBox.classList.remove('hidden');
+      ui.messageBox.innerHTML = `
+        <div class="message-card">
+          <h2>${title}</h2>
+          <p>${body}</p>
+          <button class="small-button" onclick="restartGame()">Play Again</button>
+          <button class="small-button" onclick="openMainMenu()">Main Menu</button>
+        </div>`;
+    }
+
+    function addPop(text, x, y, life = 80, color = '#252525', size = 22) {
+      state.popTexts.push({ text, x, y, life, maxLife: life, color, size });
+    }
+
+    function makeProjectile(actor, velocity, fartKey) {
+      const fart = fartTypes[fartKey];
+      state.projectile = {
+        x: actor.x + actor.direction * 38,
+        y: actor.y - 48,
+        vx: velocity.x * fart.speed,
+        vy: velocity.y * fart.speed,
+        age: 0,
+        fartKey,
+        owner: state.turn,
+        alreadyHit: false
+      };
+      actor.kick = 18;
+      playSound(fartKey, fartKey === 'ripper' ? 0.85 : fartKey === 'crop' ? 0.7 : 0.55);
+      addPop(fart.sound, actor.x, actor.y - 102, 60, '#3d7d0e', 20);
+    }
+
+    function applySuspicion(actorKey, fartKey, hitTarget) {
+      const actor = actorKey === 'player' ? state.player : state.enemy;
+      const opponent = actorKey === 'player' ? state.enemy : state.player;
+      const fart = fartTypes[fartKey];
+      let suspicionGain = fart.suspicion;
+      if (teacherIsWatching(actorKey)) suspicionGain += 22;
+      if (state.teacher.mode === 'sniffing') suspicionGain += 8;
+      if (fartKey === 'silent' && !teacherIsWatching(actorKey)) suspicionGain *= 0.55;
+      if (!hitTarget) suspicionGain *= 0.75;
+      const level = levels[state.levelKey] || levels.classroom;
+      suspicionGain *= level.suspicionMultiplier || 1;
+      if (actorKey === 'player') suspicionGain *= characters[state.characterKey].suspicionMultiplier;
+      if (actorKey === 'enemy' && level.boss) suspicionGain *= 0.65;
+
+      if (fart.blamesOpponent && hitTarget) {
+        opponent.suspicion = clamp(opponent.suspicion + 18, 0, 100);
+        actor.suspicion = clamp(actor.suspicion + 4, 0, 100);
+        addPop('Teacher blames the other kid!', opponent.x, opponent.y - 124, 85, '#d84a39', 18);
+      } else {
+        actor.suspicion = clamp(actor.suspicion + suspicionGain, 0, 100);
+      }
+    }
+
+    function applyHit(targetKey, fartKey, directness = 1) {
+      const target = targetKey === 'player' ? state.player : state.enemy;
+      const fart = fartTypes[fartKey];
+      let damage = fart.damage * directness;
+      if (targetKey === 'enemy') damage *= characters[state.characterKey].damageMultiplier;
+      if (targetKey === 'player' && (levels[state.levelKey] || {}).boss) damage *= 1.08;
+      damage = Math.round(damage);
+      const maxStink = targetKey === 'enemy' ? (state.enemyMax || 100) : (state.playerMax || 100);
+      target.stink = clamp(target.stink + damage, 0, maxStink);
+      playSound('kidReact', 0.45);
+      addPop(`+${damage} stink`, target.x, target.y - 108, 75, '#252525', 22);
+      addPop('EWW!', target.x + (Math.random() * 30 - 15), target.y - 136, 48, '#d84a39', 20);
+    }
+
+    function checkWinConditions() {
+      const level = levels[state.levelKey] || levels.classroom;
+      if (state.enemy.stink >= (state.enemyMax || 100)) {
+        if (level.boss) showMessage('Boss defeated!', 'Principal Payne has been stinked out of detention. You are officially a fart legend.');
+        else showMessage('You win!', `${state.enemy.name} could not survive the classroom gas attack and asked to go to the nurse.`);
+      } else if (state.player.stink >= (state.playerMax || 100)) {
+        showMessage('You lose!', 'You got stinked out and had to leave class.');
+      } else if (state.player.suspicion >= 100) {
+        if (level.boss) {
+          showMessage('Expelled!', 'Principal Payne caught you in detention. Brutal.');
+        } else {
+          state.gameOver = true;
+          ui.messageBox.classList.remove('hidden');
+          ui.messageBox.innerHTML = `
+            <div class="message-card">
+              <h2>Sent to Detention!</h2>
+              <p>The teacher caught you. Now you can face Principal Payne in detention mode.</p>
+              <button class="small-button" onclick="startDetentionMode()">Enter Detention Mode</button>
+              <button class="small-button" onclick="restartGame()">Retry This Level</button>
+            </div>`;
+        }
+      } else if (state.enemy.suspicion >= 100) {
+        showMessage('Perfect frame job!', `${state.teacher.name || 'Teacher'} blamed ${state.enemy.name} and kicked them out of class.`);
+      }
+    }
+
+    function endTurn() {
+      if (state.gameOver) return;
+      checkWinConditions();
+      if (state.gameOver) return;
+      state.turn = state.turn === 'player' ? 'enemy' : 'player';
+      state.aiming = false;
+      state.aimStart = null;
+      state.aimCurrent = null;
+      state.log = state.turn === 'player' ? 'Your turn. Choose a fart and aim.' : 'Rival is plotting revenge...';
+      updateUI();
+      if (state.turn === 'enemy') setTimeout(enemyMove, 850);
+    }
+
+    function enemyMove() {
+      if (state.gameOver || state.turn !== 'enemy' || state.projectile) return;
+      const actor = state.enemy;
+      const target = state.player;
+      const dx = target.x - actor.x;
+      const level = levels[state.levelKey] || levels.classroom;
+      const pick = Math.random();
+      const fartKey = level.boss ? (pick < 0.18 ? 'blamer' : pick < 0.42 ? 'crop' : pick < 0.74 ? 'ripper' : 'silent') : (pick < 0.2 ? 'blamer' : pick < 0.52 ? 'silent' : pick < 0.76 ? 'crop' : 'ripper');
+      state.selectedFart = fartKey;
+      const skill = level.enemySkill || 1;
+      const vx = clamp(dx / (66 - skill * 2), -13.5, -8);
+      const vy = -10.2 - Math.random() * (2.2 + skill);
+      makeProjectile(actor, { x: vx, y: vy }, fartKey);
+      state.log = 'Rival lets one fly!';
+      updateActiveFartButton();
+    }
+
+    function roundedRect(x, y, w, h, r, fill, stroke, lineWidth = 1) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.arcTo(x + w, y, x + w, y + h, r);
+      ctx.arcTo(x + w, y + h, x, y + h, r);
+      ctx.arcTo(x, y + h, x, y, r);
+      ctx.arcTo(x, y, x + w, y, r);
+      ctx.closePath();
+      if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+      if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lineWidth; ctx.stroke(); }
+    }
+
+    function circle(x, y, radius, fill = null, stroke = null, lineWidth = 1) {
+      ctx.beginPath();
+      ctx.arc(x, y, radius, 0, Math.PI * 2);
+      if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+      if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lineWidth; ctx.stroke(); }
+    }
+
+    function drawClassroom() {
+      // wall gradient
+      const wall = ctx.createLinearGradient(0, 0, 0, 360);
+      wall.addColorStop(0, '#fff7d1');
+      wall.addColorStop(1, '#f3dd96');
+      ctx.fillStyle = wall;
+      ctx.fillRect(0, 0, canvas.width, 332);
+
+      // floor
+      ctx.fillStyle = '#cf9a63';
+      ctx.fillRect(0, 332, canvas.width, canvas.height - 332);
+      ctx.strokeStyle = 'rgba(103,65,29,0.22)';
+      ctx.lineWidth = 2;
+      for (let y = 352; y < canvas.height; y += 24) {
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(canvas.width, y);
+        ctx.stroke();
+      }
+
+      // chalkboard
+      roundedRect(282, 32, 396, 102, 14, '#2f6d59', '#252525', 4);
+      const level = levels[state.levelKey] || levels.classroom;
+      ctx.fillStyle = '#e9f8db';
+      ctx.font = 'bold 24px system-ui';
+      ctx.fillText(level.board1, level.boss ? 410 : 350, 78);
+      ctx.font = 'bold 17px system-ui';
+      ctx.fillText(level.board2, level.boss ? 346 : 314, 110);
+
+      // clock
+      circle(776, 66, 28, '#fffef8', '#252525', 3);
+      ctx.strokeStyle = '#252525';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(776, 66); ctx.lineTo(776, 50); ctx.moveTo(776, 66); ctx.lineTo(790, 72); ctx.stroke();
+
+      // bulletin board
+      roundedRect(44, 42, 166, 120, 12, '#ffd9a5', '#252525', 4);
+      roundedRect(60, 60, 56, 42, 6, '#fffef8', '#252525', 2);
+      roundedRect(126, 60, 64, 56, 6, '#d8f5ff', '#252525', 2);
+      roundedRect(74, 110, 88, 36, 6, '#f7e6ff', '#252525', 2);
+      ctx.fillStyle = '#252525';
+      ctx.font = 'bold 13px system-ui';
+      ctx.fillText('CLASS JOBS', 86, 87);
+      ctx.fillText('NOSE LEVEL', 132, 90);
+      ctx.fillText('STAR STUDENT', 86, 133);
+
+      // shelf
+      roundedRect(758, 126, 146, 84, 8, '#7a502d', '#252525', 3);
+      ctx.fillStyle = '#c9ebff'; ctx.fillRect(772, 142, 22, 54);
+      ctx.fillStyle = '#ffb0b0'; ctx.fillRect(799, 148, 18, 48);
+      ctx.fillStyle = '#d8ffc2'; ctx.fillRect(821, 138, 24, 58);
+      ctx.fillStyle = '#fff1a0'; ctx.fillRect(850, 150, 20, 46);
+      ctx.fillStyle = '#d0c1ff'; ctx.fillRect(874, 144, 16, 52);
+
+      // windows
+      drawWindow(38, 188, 132, 114);
+      drawWindow(790, 188, 132, 114);
+
+      // fan
+      ctx.fillStyle = '#252525';
+      ctx.font = 'bold 15px system-ui';
+      ctx.fillText(`Fan drift: ${state.wind > 0 ? '→' : '←'}`, 418, 160);
+      ctx.save();
+      ctx.translate(480, 194);
+      ctx.rotate(performance.now() / 320);
+      for (let i = 0; i < 4; i++) {
+        ctx.rotate(Math.PI / 2);
+        roundedRect(-8, -46, 16, 48, 7, '#fafafa', '#252525', 2);
+      }
+      ctx.restore();
+      circle(480, 194, 10, '#fafafa', '#252525', 2);
+
+      // desks
+      drawDesk(76, 382, true);
+      drawDesk(748, 382, true);
+      drawDesk(244, 364, false);
+      drawDesk(578, 364, false);
+      drawDesk(416, 402, false);
+    }
+
+    function drawWindow(x, y, w, h) {
+      roundedRect(x, y, w, h, 10, '#aee3ff', '#252525', 3);
+      ctx.strokeStyle = '#252525';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(x + w / 2, y); ctx.lineTo(x + w / 2, y + h);
+      ctx.moveTo(x, y + h / 2); ctx.lineTo(x + w, y + h / 2);
+      ctx.stroke();
+      ctx.fillStyle = 'rgba(255,255,255,0.28)';
+      ctx.fillRect(x + 10, y + 10, 24, h - 20);
+    }
+
+    function drawDesk(x, y, withBook) {
+      roundedRect(x, y, 86, 48, 8, '#b67c3e', '#252525', 3);
+      ctx.fillStyle = '#70451f';
+      ctx.fillRect(x + 10, y + 44, 8, 46);
+      ctx.fillRect(x + 68, y + 44, 8, 46);
+      if (withBook) {
+        roundedRect(x + 16, y + 9, 28, 16, 4, '#fffef8', '#252525', 2);
+        roundedRect(x + 48, y + 11, 20, 12, 4, '#ffd99e', '#252525', 2);
+      }
+    }
+
+    function drawTeacher() {
+      const t = state.teacher;
+      const pose = t.pose;
+      const frontFacing = Math.abs(pose) > 0.22 || t.mode === 'sniffing';
+
+      // shadow/body behind podium
+      ctx.fillStyle = 'rgba(0,0,0,0.14)';
+      ctx.fillRect(t.x - 28, t.y + 42, 56, 16);
+      roundedRect(t.x - 34, t.y + 26, 68, 42, 16, '#f98787', '#252525', 4);
+
+      // head
+      if (!frontFacing && t.mode === 'board') {
+        circle(t.x, t.y, 36, '#5a3824', '#252525', 4);
+        circle(t.x, t.y + 8, 26, '#5a3824');
+      } else {
+        circle(t.x, t.y, 36, '#ffd7b5', '#252525', 4);
+        ctx.fillStyle = '#5a3824';
+        ctx.beginPath();
+        ctx.arc(t.x, t.y - 10, 36, Math.PI, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        const eyeOffset = pose * 9;
+        circle(t.x - 12 + eyeOffset, t.y + 2, 4, '#252525');
+        circle(t.x + 12 + eyeOffset, t.y + 2, 4, '#252525');
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        if (t.mode === 'sniffing') {
+          ctx.arc(t.x, t.y + 18, 10, 0, Math.PI);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.moveTo(t.x - 4, t.y + 12); ctx.lineTo(t.x - 2, t.y + 16);
+          ctx.moveTo(t.x + 4, t.y + 12); ctx.lineTo(t.x + 2, t.y + 16);
+          ctx.stroke();
+        } else {
+          ctx.moveTo(t.x - 12, t.y + 20); ctx.lineTo(t.x + 12, t.y + 20);
+          ctx.stroke();
+        }
+      }
+
+      // arms
+      ctx.strokeStyle = '#252525';
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.moveTo(t.x - 26, t.y + 52); ctx.lineTo(t.x - 48, t.y + 74);
+      ctx.moveTo(t.x + 26, t.y + 52); ctx.lineTo(t.x + 48, t.y + 74);
+      ctx.stroke();
+
+      // dramatic turn highlight
+      if (t.turnFlash > 0) {
+        ctx.save();
+        ctx.globalAlpha = t.turnFlash / 20 * 0.22;
+        ctx.fillStyle = '#ff5a5a';
+        ctx.beginPath();
+        ctx.moveTo(t.x, t.y + 24);
+        if (t.lookingAt === 'player') {
+          ctx.lineTo(46, 448); ctx.lineTo(238, 448);
+        } else if (t.lookingAt === 'enemy') {
+          ctx.lineTo(722, 448); ctx.lineTo(914, 448);
+        } else {
+          ctx.lineTo(362, 448); ctx.lineTo(598, 448);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+
+      ctx.fillStyle = '#252525';
+      ctx.font = 'bold 14px system-ui';
+      ctx.textAlign = 'center';
+      const teacherWord = (levels[state.levelKey] || levels.classroom).teacherName.toUpperCase();
+      ctx.fillText(t.mode === 'sniffing' ? 'SNIFF?' : (t.mode === 'board' ? teacherWord : 'TURNED AROUND!'), t.x, t.y + 152);
+      ctx.textAlign = 'left';
+    }
+
+    function drawPodiumFront() {
+      roundedRect(392, 208, 176, 124, 10, '#8d5c34', '#252525', 4);
+      roundedRect(376, 194, 208, 24, 8, '#a56a3b', '#252525', 4);
+      roundedRect(414, 228, 132, 78, 6, '#f0e3c4', '#252525', 2);
+      ctx.fillStyle = '#252525';
+      ctx.font = 'bold 15px system-ui';
+      ctx.fillText('ROOM RULES', 439, 248);
+      ctx.fillText('1. Be Quiet', 432, 270);
+      ctx.fillText('2. No Toots', 432, 292);
+    }
+
+    function drawStudent(student, isPlayer) {
+      const x = student.x;
+      const y = student.y;
+      const shirt = isPlayer ? '#72c7ff' : '#ffcd58';
+      const kick = Math.max(0, student.kick || 0);
+      const kickNorm = kick / 18;
+      const frontDir = isPlayer ? 1 : -1;
+
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate((isPlayer ? -1 : 1) * kickNorm * 0.06);
+
+      // legs
+      ctx.strokeStyle = '#252525';
+      ctx.lineWidth = 7;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(-14, 45); ctx.lineTo(-24, 86);
+      ctx.moveTo(14, 45); ctx.lineTo(14 + frontDir * (14 + kickNorm * 18), 86 - kickNorm * 34);
+      ctx.stroke();
+
+      // body
+      roundedRect(-31, -5, 62, 62, 18, shirt, '#252525', 4);
+
+      // arms
+      ctx.strokeStyle = '#252525';
+      ctx.lineWidth = 6;
+      ctx.beginPath();
+      ctx.moveTo(-28, 10); ctx.lineTo(-46, 28 - kickNorm * 4);
+      ctx.moveTo(28, 10); ctx.lineTo(46, 28 + kickNorm * 2);
+      ctx.stroke();
+
+      // head
+      circle(0, -45, 34, '#ffcfaa', '#252525', 4);
+      ctx.fillStyle = isPlayer ? '#5c3921' : '#222';
+      ctx.beginPath();
+      ctx.arc(0, -57, 35, Math.PI, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // face
+      circle(-11, -43, 4, '#252525');
+      circle(11, -43, 4, '#252525');
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      if (kick > 0) ctx.arc(0, -30, 12, 0, Math.PI); else ctx.arc(0, -31, 10, 0, Math.PI);
+      ctx.stroke();
+
+      ctx.restore();
+
+      ctx.fillStyle = '#252525';
+      ctx.font = 'bold 15px system-ui';
+      ctx.textAlign = 'center';
+      ctx.fillText(isPlayer ? 'YOU' : student.name.toUpperCase(), x, y + 104);
+      ctx.textAlign = 'left';
+    }
+
+    function drawAimGuide() {
+      if (!state.aiming || !state.aimStart || !state.aimCurrent || state.turn !== 'player') return;
+      const actor = state.player;
+      const pullX = state.aimStart.x - state.aimCurrent.x;
+      const pullY = state.aimStart.y - state.aimCurrent.y;
+      const vx = clamp(pullX / 9, -18, 18);
+      const vy = clamp(pullY / 9, -18, 4);
+
+      ctx.strokeStyle = '#7b4dff';
+      ctx.lineWidth = 4;
+      ctx.setLineDash([10, 8]);
+      ctx.beginPath();
+      let px = actor.x + actor.direction * 38;
+      let py = actor.y - 48;
+      let tvx = vx;
+      let tvy = vy;
+      ctx.moveTo(px, py);
+      for (let i = 0; i < 42; i++) {
+        tvy += 0.34;
+        tvx += state.wind;
+        px += tvx;
+        py += tvy;
+        ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.strokeStyle = '#252525';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(state.aimStart.x, state.aimStart.y);
+      ctx.lineTo(state.aimCurrent.x, state.aimCurrent.y);
+      ctx.stroke();
+    }
+
+    function drawCloud(x, y, size, alpha, fartKey) {
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = fartKey === 'ripper' ? '#4fae3b' : fartKey === 'silent' ? '#85d26c' : fartKey === 'blamer' ? '#a2df73' : '#6dbb49';
+      circle(x, y, size * 0.55);
+      circle(x - size * 0.45, y + size * 0.08, size * 0.42);
+      circle(x + size * 0.45, y + size * 0.08, size * 0.42);
+      circle(x - size * 0.18, y - size * 0.35, size * 0.38);
+      circle(x + size * 0.18, y - size * 0.32, size * 0.35);
+      ctx.restore();
+    }
+
+    function drawClouds() {
+      for (const cloud of state.clouds) {
+        const alpha = cloud.life / cloud.maxLife * 0.42;
+        drawCloud(cloud.x, cloud.y, cloud.size, alpha, cloud.fartKey);
+      }
+    }
+
+    function drawProjectile() {
+      if (!state.projectile) return;
+      const p = state.projectile;
+      const fart = fartTypes[p.fartKey];
+      drawCloud(p.x, p.y, fart.cloudSize, fart.colorAlpha, p.fartKey);
+    }
+
+    function drawPopTexts() {
+      for (const pop of state.popTexts) {
+        const alpha = pop.life / pop.maxLife;
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.fillStyle = pop.color || '#252525';
+        ctx.font = `900 ${pop.size || 22}px system-ui`;
+        ctx.textAlign = 'center';
+        ctx.fillText(pop.text, pop.x, pop.y);
+        ctx.restore();
+      }
+      ctx.textAlign = 'left';
+    }
+
+    function drawLog() {
+      roundedRect(260, 462, 440, 46, 14, 'rgba(255,255,255,0.82)', '#252525', 2);
+      ctx.fillStyle = '#252525';
+      ctx.font = 'bold 15px system-ui';
+      ctx.textAlign = 'center';
+      ctx.fillText(state.log, 480, 491);
+      ctx.textAlign = 'left';
+    }
+
+    function updateProjectile() {
+      if (!state.projectile) return;
+      const p = state.projectile;
+      p.age++;
+      p.vy += 0.34;
+      p.vx += state.wind;
+      p.x += p.vx;
+      p.y += p.vy;
+
+      const fart = fartTypes[p.fartKey];
+      if (p.age % 4 === 0 || p.fartKey === 'crop') {
+        state.clouds.push({ x: p.x, y: p.y, size: fart.cloudSize * (0.6 + Math.random() * 0.55), life: 46 + fart.lingering, maxLife: 46 + fart.lingering, fartKey: p.fartKey });
+      }
+
+      const targetKey = p.owner === 'player' ? 'enemy' : 'player';
+      const target = targetKey === 'player' ? state.player : state.enemy;
+      const distanceToTarget = dist(p, { x: target.x, y: target.y - 38 });
+      if (!p.alreadyHit && distanceToTarget < fart.cloudSize + 35) {
+        p.alreadyHit = true;
+        applyHit(targetKey, p.fartKey, clamp(1.25 - distanceToTarget / 100, 0.45, 1.1));
+        applySuspicion(p.owner, p.fartKey, true);
+        state.projectile = null;
+        state.log = `${fart.name} hit!`;
+        updateUI();
+        setTimeout(endTurn, 700);
+        return;
+      }
+
+      if (p.x < -80 || p.x > canvas.width + 80 || p.y > canvas.height + 60 || p.age > 160) {
+        applySuspicion(p.owner, p.fartKey, false);
+        state.projectile = null;
+        state.log = 'Missed. The room still smells suspicious.';
+        updateUI();
+        setTimeout(endTurn, 700);
+      }
+    }
+
+    function updateClouds() {
+      for (const cloud of state.clouds) {
+        cloud.life--;
+        cloud.x += state.wind * 8;
+      }
+      state.clouds = state.clouds.filter(c => c.life > 0);
+    }
+
+    function updatePops() {
+      for (const pop of state.popTexts) { pop.life--; pop.y -= 0.35; }
+      state.popTexts = state.popTexts.filter(p => p.life > 0);
+    }
+
+    function updateStudents() {
+      state.player.kick = Math.max(0, (state.player.kick || 0) - 1);
+      state.enemy.kick = Math.max(0, (state.enemy.kick || 0) - 1);
+    }
+
+    function updateTeacher(dt) {
+      const t = state.teacher;
+      t.timer += dt;
+      t.pose += (t.targetPose - t.pose) * 0.14;
+      if (t.turnFlash > 0) t.turnFlash--;
+      const level = levels[state.levelKey] || levels.classroom;
+      if (t.timer > level.teacherMin + Math.random() * level.teacherMax) changeTeacherMode();
+    }
+
+    function gameLoop(now) {
+      const dt = now - lastTime;
+      lastTime = now;
+      if (!state.gameOver && gameStarted) {
+        updateTeacher(dt);
+        updateProjectile();
+        updateClouds();
+        updatePops();
+        updateStudents();
+        checkWinConditions();
+      }
+
+      drawClassroom();
+      drawTeacher();
+      drawPodiumFront();
+      drawClouds();
+      drawStudent(state.player, true);
+      drawStudent(state.enemy, false);
+      drawProjectile();
+      drawAimGuide();
+      drawPopTexts();
+      drawLog();
+      requestAnimationFrame(gameLoop);
+    }
+
+    function getCanvasPoint(eventLike) {
+      const rect = canvas.getBoundingClientRect();
+      const clientX = eventLike.clientX;
+      const clientY = eventLike.clientY;
+      return {
+        x: (clientX - rect.left) * (canvas.width / rect.width),
+        y: (clientY - rect.top) * (canvas.height / rect.height)
+      };
+    }
+
+    function beginAim(event) {
+      if (!gameStarted || state.gameOver || state.turn !== 'player' || state.projectile) return;
+      const point = getCanvasPoint(event.touches ? event.touches[0] : event);
+      if (dist(point, { x: state.player.x, y: state.player.y - 20 }) > 175) return;
+      state.aiming = true;
+      state.aimStart = { x: state.player.x, y: state.player.y - 45 };
+      state.aimCurrent = point;
+    }
+
+    function moveAim(event) {
+      if (!state.aiming) return;
+      event.preventDefault();
+      state.aimCurrent = getCanvasPoint(event.touches ? event.touches[0] : event);
+    }
+
+    function releaseAim(event) {
+      if (!state.aiming || state.turn !== 'player') return;
+      const source = event.changedTouches ? event.changedTouches[0] : event;
+      const point = getCanvasPoint(source);
+      state.aimCurrent = point;
+      const pullX = state.aimStart.x - state.aimCurrent.x;
+      const pullY = state.aimStart.y - state.aimCurrent.y;
+      const velocity = { x: clamp(pullX / 9, -18, 18), y: clamp(pullY / 9, -18, 4) };
+      if (Math.abs(velocity.x) + Math.abs(velocity.y) < 2) { state.aiming = false; return; }
+      makeProjectile(state.player, velocity, state.selectedFart);
+      state.aiming = false; state.aimStart = null; state.aimCurrent = null;
+      state.log = `${fartTypes[state.selectedFart].name} launched!`;
+    }
+
+    function updateActiveFartButton() {
+      [...ui.fartButtons.querySelectorAll('button')].forEach(button => {
+        button.classList.toggle('active', button.dataset.fart === state.selectedFart);
+      });
+    }
+
+    function restartGame() {
+      state = baseState();
+      ui.messageBox.classList.add('hidden');
+      ui.messageBox.innerHTML = '';
+      updateActiveFartButton();
+      updateUI();
+      gameStarted = true;
+    }
+    window.restartGame = restartGame;
+
+    function startGame() {
+      gameStarted = true;
+      ui.startScreen.classList.add('hidden');
+      playSound('startBoop', 0.5);
+      restartGame();
+    }
+
+
+    function buildMenu() {
+      ui.characterCards.innerHTML = Object.entries(characters).map(([key, character]) => `
+        <div class="menu-card ${selectedCharacter === key ? 'selected' : ''}" data-character="${key}">
+          <strong>${character.name}</strong>
+          <span>${character.tagline}</span>
+        </div>`).join('');
+      ui.levelCards.innerHTML = Object.entries(levels).map(([key, level]) => `
+        <div class="menu-card ${selectedLevel === key ? 'selected' : ''}" data-level="${key}">
+          <strong>${level.name}</strong>
+          <span>${level.subtitle}${level.boss ? ' · Boss fight' : ''}</span>
+        </div>`).join('');
+    }
+
+    ui.characterCards.addEventListener('click', (event) => {
+      const card = event.target.closest('[data-character]');
+      if (!card) return;
+      selectedCharacter = card.dataset.character;
+      buildMenu();
+    });
+
+    ui.levelCards.addEventListener('click', (event) => {
+      const card = event.target.closest('[data-level]');
+      if (!card) return;
+      selectedLevel = card.dataset.level;
+      buildMenu();
+    });
+
+    function openMainMenu() {
+      state.gameOver = true;
+      ui.messageBox.classList.add('hidden');
+      ui.startScreen.classList.remove('hidden');
+      gameStarted = false;
+      buildMenu();
+    }
+
+    function startDetentionMode() {
+      selectedLevel = 'detention';
+      ui.messageBox.classList.add('hidden');
+      ui.startScreen.classList.add('hidden');
+      gameStarted = true;
+      restartGame();
+    }
+    window.startDetentionMode = startDetentionMode;
+    window.openMainMenu = openMainMenu;
+
+    ui.fartButtons.addEventListener('click', (event) => {
+      const button = event.target.closest('button[data-fart]');
+      if (!button || state.turn !== 'player' || state.projectile || state.gameOver) return;
+      state.selectedFart = button.dataset.fart;
+      state.log = `${fartTypes[state.selectedFart].name} selected.`;
+      updateActiveFartButton();
+    });
+
+    ui.restartBtn.addEventListener('click', restartGame);
+    ui.soundBtn.addEventListener('click', toggleSound);
+    ui.preSoundBtn.addEventListener('click', toggleSound);
+    ui.startBtn.addEventListener('click', startGame);
+
+    canvas.addEventListener('mousedown', beginAim);
+    canvas.addEventListener('mousemove', moveAim);
+    window.addEventListener('mouseup', releaseAim);
+    canvas.addEventListener('touchstart', beginAim, { passive: false });
+    canvas.addEventListener('touchmove', moveAim, { passive: false });
+    canvas.addEventListener('touchend', releaseAim, { passive: false });
+
+    buildMenu();
+    updateSoundButtons();
+    updateUI();
+    setTimeout(() => {
+      ui.loadingScreen.classList.add('hidden');
+      if (!gameStarted) ui.startScreen.classList.remove('hidden');
+    }, 1150);
+    requestAnimationFrame(gameLoop);
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+    }
+  </script>
+</body>
+</html>
