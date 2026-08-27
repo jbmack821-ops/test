@@ -244,15 +244,7 @@
       blamer: { name: 'The Blamer', damage: 12, suspicion: 11, cloudSize: 30, speed: 0.95, lingering: 0, sound: 'squeak', colorAlpha: 0.38, blamesOpponent: true }
     };
 
-    const soundPaths = {
-      silent: 'audio/silent.wav',
-      ripper: 'audio/ripper.wav',
-      crop: 'audio/crop.wav',
-      blamer: 'audio/blamer.wav',
-      kidReact: 'audio/kid_react.wav',
-      teacherSniff: 'audio/teacher_sniff.wav',
-      startBoop: 'audio/start_boop.wav'
-    };
+    
 
 
     const characters = {
@@ -285,29 +277,7 @@
     let selectedCharacter = 'beans';
     let selectedLevel = 'classroom';
 
-    const soundBank = {};
-    let soundEnabled = true;
-    let gameStarted = false;
-
-    function preloadSounds() {
-      Object.entries(soundPaths).forEach(([key, src]) => {
-        const audio = new Audio(src);
-        audio.preload = 'auto';
-        soundBank[key] = audio;
-      });
-    }
-    preloadSounds();
-
-    function playSound(key, volume = 1) {
-      if (!soundEnabled || !soundBank[key]) return;
-      try {
-        const snd = soundBank[key].cloneNode();
-        snd.volume = volume;
-        snd.play().catch(() => {});
-      } catch (err) {}
-    }
-
-    function updateSoundButtons() {
+    let soundEnabled = true; let gameStarted = false; let audioCtx = null; function ensureAudioCtx() { if (!audioCtx) { try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch (err) { audioCtx = null; } } if (audioCtx && audioCtx.state === 'suspended') { audioCtx.resume().catch(() => {}); } return audioCtx; } function noiseBuffer(ctx, duration) { const buffer = ctx.createBuffer(1, Math.max(1, Math.floor(ctx.sampleRate * duration)), ctx.sampleRate); const data = buffer.getChannelData(0); for (let i = 0; i < data.length; i++) { data[i] = Math.random() * 2 - 1; } return buffer; } function playFartNoise(opts) { const duration = opts.duration || 0.4; const startFreq = opts.startFreq || 900; const endFreq = opts.endFreq || 140; const gainPeak = opts.gainPeak || 0.5; const volume = opts.volume || 1; const ctx = ensureAudioCtx(); if (!ctx) return; const now = ctx.currentTime; const source = ctx.createBufferSource(); source.buffer = noiseBuffer(ctx, duration); const filter = ctx.createBiquadFilter(); filter.type = 'lowpass'; filter.Q.value = 6; filter.frequency.setValueAtTime(startFreq, now); filter.frequency.exponentialRampToValueAtTime(Math.max(40, endFreq), now + duration); const gain = ctx.createGain(); gain.gain.setValueAtTime(0.0001, now); gain.gain.exponentialRampToValueAtTime(Math.max(0.001, gainPeak * volume), now + duration * 0.12); gain.gain.exponentialRampToValueAtTime(0.0001, now + duration); source.connect(filter); filter.connect(gain); gain.connect(ctx.destination); source.start(now); source.stop(now + duration + 0.05); } function playTone(opts) { const freq = opts.freq || 440; const duration = opts.duration || 0.18; const type = opts.type || 'square'; const volume = opts.volume || 0.4; const glideTo = opts.glideTo || null; const ctx = ensureAudioCtx(); if (!ctx) return; const now = ctx.currentTime; const osc = ctx.createOscillator(); osc.type = type; osc.frequency.setValueAtTime(freq, now); if (glideTo) { osc.frequency.exponentialRampToValueAtTime(glideTo, now + duration); } const gain = ctx.createGain(); gain.gain.setValueAtTime(0.0001, now); gain.gain.exponentialRampToValueAtTime(Math.max(0.001, volume), now + 0.02); gain.gain.exponentialRampToValueAtTime(0.0001, now + duration); osc.connect(gain); gain.connect(ctx.destination); osc.start(now); osc.stop(now + duration + 0.05); } function playSniff(volume) { const ctx = ensureAudioCtx(); if (!ctx) return; const now = ctx.currentTime; const source = ctx.createBufferSource(); source.buffer = noiseBuffer(ctx, 0.3); const filter = ctx.createBiquadFilter(); filter.type = 'bandpass'; filter.frequency.setValueAtTime(500, now); filter.frequency.linearRampToValueAtTime(1800, now + 0.28); filter.Q.value = 1.2; const gain = ctx.createGain(); gain.gain.setValueAtTime(0.0001, now); gain.gain.exponentialRampToValueAtTime(0.22 * volume, now + 0.08); gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.3); source.connect(filter); filter.connect(gain); gain.connect(ctx.destination); source.start(now); source.stop(now + 0.35); } const fartSoundEffects = { silent: function(volume) { playFartNoise({ duration: 0.55, startFreq: 650, endFreq: 90, gainPeak: 0.28, volume: volume }); }, ripper: function(volume) { playFartNoise({ duration: 0.5, startFreq: 1400, endFreq: 120, gainPeak: 0.6, volume: volume }); }, crop: function(volume) { [0, 140, 280].forEach(function(delay) { setTimeout(function() { playFartNoise({ duration: 0.22, startFreq: 900, endFreq: 200, gainPeak: 0.32, volume: volume }); }, delay); }); }, blamer: function(volume) { playTone({ freq: 620, duration: 0.14, type: 'triangle', volume: 0.35 * volume, glideTo: 880 }); }, kidReact: function(volume) { playTone({ freq: 480, duration: 0.16, type: 'square', volume: 0.3 * volume, glideTo: 300 }); }, teacherSniff: function(volume) { playSniff(volume); }, startBoop: function(volume) { playTone({ freq: 523.25, duration: 0.12, type: 'sine', volume: 0.35 * volume, glideTo: 783.99 }); } }; function playSound(key, volume) { if (volume === undefined) volume = 1; if (!soundEnabled) return; const effect = fartSoundEffects[key]; if (!effect) return; try { effect(volume); } catch (err) {} } function updateSoundButtons() {
       const label = soundEnabled ? 'Sound: On' : 'Sound: Off';
       ui.soundBtn.textContent = label;
       ui.preSoundBtn.textContent = label;
